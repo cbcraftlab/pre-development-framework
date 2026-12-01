@@ -137,6 +137,15 @@ class CurrentPackageTests(unittest.TestCase):
         self.d['tasks'][0]['depends_on']=['DEV-2']
         self.fails('dependency closure')
 
+    def test_readiness_checks_dependencies_before_authorization(self):
+        self.second_slice()
+        self.m['readiness'] = 'not_ready'
+        self.d['slices'][1].update(readiness='not_ready', blockers=['等待来源规则'])
+        self.assertEqual(self.run_check(), [])
+
+        self.d['tasks'][0]['depends_on'] = ['DEV-2']
+        self.fails('DEV-1: ready task depends on unready task DEV-2')
+
     def test_missing_reference(self):
         self.d['tasks'][0]['depends_on']=['DEV-MISSING']
         self.fails('unknown reference')
@@ -258,6 +267,20 @@ class CurrentPackageTests(unittest.TestCase):
         self.m['sources'][0]['kind']='observed'
         self.fails('authoritative normative source')
 
+    def test_excluded_source_cannot_close_clarification(self):
+        path = self.p / 'old-discussion.md'
+        path.write_text('已排除的旧讨论。', encoding='utf-8')
+        self.m['artifacts'].append(path.name)
+        self.m['sources'].append(dict(self.m['sources'][0], source_id='SRC-OLD', locator=path.name))
+        self.m['source_policy']['excluded_sources'] = ['SRC-OLD']
+        closure = {'question_id': 'Q-001', 'answer_source': 'SRC-001',
+                   'affected_ids': ['REQ-F1', 'AC-1'], 'updated_ids': ['REQ-F1', 'AC-1']}
+        self.m['clarification_closures'] = [closure]
+        self.assertEqual(self.run_check(), [])
+
+        closure['answer_source'] = 'SRC-OLD'
+        self.fails('Q-001: excluded source cannot justify a clarification answer')
+
     def test_approval_does_not_override_material_blocker(self):
         authorize(self.m,self.d)
         self.d['slices'][0]['blockers']=['关键语义未知']
@@ -357,6 +380,18 @@ class CurrentPackageTests(unittest.TestCase):
         self.assertIn('已确认职责',text)
         self.assertIn('不访问网络',text)
 
+    def test_renderer_assigns_distinct_navigation_targets(self):
+        headings = ('\n## First slice\n\n### 验收\n\nFirst result.\n'
+                    '\n## Second slice\n\n### 验收\n\nSecond result.\n'
+                    '\n## Structured Plan\n\nProject context.\n')
+        materialize(self.p, self.m, self.c, self.d, headings)
+        self.assertEqual(validate_package(str(self.root), self.m['package_path']), [])
+        body = (self.p / 'development-ready.html').read_text(encoding='utf-8')
+        for anchor in ('验收', '验收-2', 'structured-plan', 'structured-plan-2'):
+            with self.subTest(anchor=anchor):
+                self.assertEqual(body.count(f'id="{anchor}"'), 1)
+                self.assertEqual(body.count(f'href="#{anchor}"'), 1)
+
     def test_role_overlap(self):
         self.m['source_policy']['supporting_sources']=['SRC-001']
         self.fails('mutually exclusive')
@@ -421,6 +456,12 @@ class CurrentPackageTests(unittest.TestCase):
         new_root = Path(self.holder.name)/'renamed-project'
         shutil.copytree(self.root,new_root)
         self.assertEqual(validate_package(str(new_root),self.m['package_path']),[])
+
+    def test_manifest_path_still_must_identify_the_same_package(self):
+        actual = self.m['package_path']
+        self.m['package_path'] = 'docs/pre-development/another-package'
+        materialize(self.p, self.m, self.c, self.d)
+        self.assertIn('manifest package_path mismatch', validate_package(str(self.root), actual))
 
     def test_wrong_entrypoint_rejected(self):
         self.assertEqual(self.run_check(),[])

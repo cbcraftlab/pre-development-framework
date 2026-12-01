@@ -127,10 +127,11 @@ def is_block_start(lines: list[str], index: int) -> bool:
     return False
 
 
-def render_markdown(source: str) -> tuple[str, list[tuple[int, str, str]]]:
+def render_markdown(source: str, *, reserved_anchors: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str, str]]]:
     lines = source.splitlines()
     output: list[str] = []
     headings: list[tuple[int, str, str]] = []
+    used_anchors = set(reserved_anchors)
     index = 0
     heading_index = 0
 
@@ -146,7 +147,13 @@ def render_markdown(source: str) -> tuple[str, list[tuple[int, str, str]]]:
             level = len(heading_match.group(1))
             title = heading_match.group(2)
             heading_index += 1
-            anchor = slugify(title, heading_index)
+            base = slugify(title, heading_index)
+            anchor = base
+            suffix = 2
+            while anchor in used_anchors:
+                anchor = f"{base}-{suffix}"
+                suffix += 1
+            used_anchors.add(anchor)
             headings.append((level, re.sub(r"`", "", title), anchor))
             output.append(f'<h{level} id="{anchor}">{render_inline(title)}</h{level}>')
             index += 1
@@ -318,8 +325,9 @@ def render_plan(source_path: Path) -> str:
 
 
 def build_html(source_path: Path, markdown: str, title_override: str = "") -> str:
-    content, headings = render_markdown(markdown)
     plan_content = render_plan(source_path)
+    reserved_anchors = ('structured-plan',) if plan_content else ()
+    content, headings = render_markdown(markdown, reserved_anchors=reserved_anchors)
     content += plan_content
     if plan_content:
         headings.append((2, "结构化交付映射", "structured-plan"))

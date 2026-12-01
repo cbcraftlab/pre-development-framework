@@ -34,7 +34,7 @@ def prepare(project_root_raw, brief_raw):
     root, package, errors = preflight(project_root_raw, package_path)
     if errors:
         raise ValueError('\n'.join(errors))
-    if package.exists() or package.is_symlink():
+    if package.exists() or (root / package_path).is_symlink():
         raise ValueError('package already exists; no files were overwritten')
     index = root/'docs/pre-development/index.md'
     if not within(index.resolve(), root) or index.is_symlink():
@@ -81,6 +81,9 @@ def prepare(project_root_raw, brief_raw):
                      ('framework_version','package_id','package_version','baseline_status','readiness','development_scope'))
     markdown = (f"# {brief['title']}\n\n<!-- predev-meta: {meta} -->\n\n"
                 '> 自动生成的轻量新需求草稿。材料尚未评估，没有批准或开发授权。\n\n'
+                '## 接手与复跑\n\n'
+                '- **接手入口。** 从[项目准备包索引](../index.md)进入。单独拿到准备包时，打开本正文或同目录的 HTML 阅读版。\n'
+                '- **复跑方法。** 验收方法见[交付计划](delivery-plan.json)。实际执行环境和项目版本待核对。\n\n'
                 '## 输入与范围\n\n'
                 'SRC-001 是 input-brief.json 的原始输入快照；当前结构化需求、范围、任务和验收见 delivery-plan.json。\n\n'
                 '## 待完成的核对\n\n'

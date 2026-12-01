@@ -55,6 +55,8 @@ python3 -B scripts/validate_project_package.py --project-root "/absolute/path/to
 
 预期 `VALIDATION PASSED`，只代表实现覆盖的结构、引用、授权登记和派生检查。再实际打开 HTML 核对表格、图、目录和文字。自定义阅读标题在清单登记 `readable_title`，不手工编辑 HTML。
 
+准备包尚未创建时，可以给校验器命令加上 `--mode preflight`。看到 `PREFLIGHT PASSED` 表示项目根目录存在且包路径位于项目内。输出会列出解析后的项目根和准备包目录。
+
 复杂图登记源码与本地 SVG/PNG 等。渲染器展示已有图片，**不把 Mermaid 自动转换为 SVG**；使用自己的绘图工具导出并核对。无需为阅读安装编辑器插件。
 
 ## 5. 批准与授权

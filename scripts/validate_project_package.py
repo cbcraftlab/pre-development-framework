@@ -19,10 +19,14 @@ VERSION = CURRENT_VERSION
 LEGACY_VERSION = '0.9.0-candidate.5'
 
 
-def local_path(base, raw, errors, label):
+def safe_relative_path(raw):
     parsed = PurePosixPath(raw)
-    if (not raw or raw == '.' or parsed.is_absolute() or '..' in parsed.parts
-            or '\\' in raw or ':' in raw or '?' in raw or '#' in raw):
+    return (bool(parsed.parts) and not parsed.is_absolute() and '..' not in parsed.parts
+            and not any(char in raw for char in '\\:?#'))
+
+
+def local_path(base, raw, errors, label):
+    if not safe_relative_path(raw):
         errors.append(f'{label}: unsafe relative path {raw!r}')
         return None
     path = (base / raw).resolve()
@@ -95,6 +99,8 @@ def check_sources(manifest, plan, errors):
             errors.append(f"{requirement['id']}: excluded source cannot justify a requirement")
     for closure in manifest['clarification_closures']:
         references([closure['answer_source']], sources, 'clarification answer', errors)
+        if closure['answer_source'] in roles[2]:
+            errors.append(f"{closure['question_id']}: excluded source cannot justify a clarification answer")
         if not set(closure['affected_ids']) <= set(closure['updated_ids']):
             errors.append('clarification closure is missing affected IDs in updated_ids')
     if manifest['mode'] in {'enhancement', 'delta'} and not manifest['baseline_refs']:
@@ -244,9 +250,13 @@ def check_plan(manifest, context, plan, errors):
         covered = {ac for t in tasks.values() if rid in t['requirements'] for ac in t['acceptance_ids']}
         if not set(reqs[rid]['acceptance_ids']) <= covered:
             errors.append(f'{rid}: acceptance coverage is incomplete; map remaining acceptance to explicit tasks/slices')
-    for tid in ready_tasks:
-        for rid in set(tasks[tid]['requirements']) & reqs.keys():
-            if not set(tasks[tid]['acceptance_ids']) & set(reqs[rid]['acceptance_ids']):
+    for tid in sorted(ready_tasks):
+        task = tasks[tid]
+        for dependency in task['depends_on']:
+            if dependency in tasks and dependency not in ready_tasks:
+                errors.append(f'{tid}: ready task depends on unready task {dependency}')
+        for rid in set(task['requirements']) & reqs.keys():
+            if not set(task['acceptance_ids']) & set(reqs[rid]['acceptance_ids']):
                 errors.append(f'{tid}: ready task needs acceptance for each referenced requirement: {rid}')
 
 
@@ -264,7 +274,9 @@ def validate_current(project_root, package_dir, errors):
     manifest = read_json(package_dir / 'package-manifest.json', 'package-manifest.schema.json', errors)
     if manifest is None: return errors
     actual = package_dir.relative_to(project_root).as_posix()
-    if manifest['package_path'] != actual:
+    declared = manifest['package_path']
+    if declared != actual and (
+            not safe_relative_path(declared) or (project_root / declared).resolve() != package_dir):
         errors.append('manifest package_path mismatch')
     if package_dir.name != f"{manifest['package_id']}-{manifest['package_slug']}":
         errors.append('package directory name mismatch')
@@ -374,12 +386,18 @@ def validate_package(project_root_raw, package_dir_raw):
 def main():
     args = build_parser().parse_args()
     if args.mode == 'preflight':
-        _, _, errors = preflight(args.project_root, args.package_dir)
+        project_root, package_dir, errors = preflight(args.project_root, args.package_dir)
+        print('PREFLIGHT FAILED' if errors else 'PREFLIGHT PASSED')
+        print(f'project_root={project_root}')
+        print(f'package_dir={package_dir}')
+        scope = 'project root and package path only'
     else:
         errors = validate_package(args.project_root, args.package_dir)
-    print('VALIDATION FAILED' if errors else 'VALIDATION PASSED')
+        print('VALIDATION FAILED' if errors else 'VALIDATION PASSED')
+        scope = ('structure, references, ownership, state, authorization bookkeeping and derived freshness; '
+                 'semantic truth and approval authenticity require review')
     for error in errors: print(f'- {error}')
-    print('scope=structure, references, ownership, state, authorization bookkeeping and derived freshness; semantic truth and approval authenticity require review')
+    print(f'scope={scope}')
     return int(bool(errors))
 
 

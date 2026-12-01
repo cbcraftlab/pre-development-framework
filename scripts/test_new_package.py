@@ -32,11 +32,25 @@ class NewPackageTests(unittest.TestCase):
                                '--project-root',str(self.root),'--brief',str(self.brief),*args],
                               capture_output=True,text=True,encoding='utf-8')
 
+    def validate_cli(self, package_dir, *args):
+        return subprocess.run(
+            [sys.executable, '-B', str(FRAMEWORK / 'scripts/validate_project_package.py'),
+             '--project-root', str(self.root), '--package-dir', str(package_dir), *args],
+            capture_output=True, text=True, encoding='utf-8')
+
     def test_create_then_validate_without_fabricated_authority(self):
         result=self.cli()
         self.assertEqual(result.returncode,0,result.stderr)
         package=self.root/'docs/pre-development/REQ-001-local-export'
-        self.assertEqual(validate_package(str(self.root),str(package)),[])
+        validation = self.validate_cli(package)
+        self.assertEqual(validation.returncode, 0, validation.stdout)
+        self.assertEqual(validation.stdout.splitlines()[0], 'VALIDATION PASSED')
+        markdown = (package / 'development-ready.md').read_text(encoding='utf-8')
+        self.assertLess(markdown.index('接手入口'), markdown.index('## 输入与范围'))
+        self.assertLess(markdown.index('复跑方法'), markdown.index('## 输入与范围'))
+        readable = (package / 'development-ready.html').read_text(encoding='utf-8')
+        self.assertIn('href="../index.md"', readable)
+        self.assertIn('href="delivery-plan.json"', readable)
         manifest=json.loads((package/'package-manifest.json').read_text(encoding='utf-8'))
         self.assertEqual((manifest['baseline_status'],manifest['readiness'],manifest['development_scope']),
                          ('candidate','not_assessed','none'))
@@ -47,6 +61,30 @@ class NewPackageTests(unittest.TestCase):
         relocated=Path(self.holder.name)/'relocated'
         shutil.copytree(self.root,relocated)
         self.assertEqual(validate_package(str(relocated),manifest['package_path']),[])
+
+    def test_preflight_reports_resolved_paths_before_package_exists(self):
+        package_dir = 'docs/pre-development/REQ-001-preview'
+        preview = self.validate_cli(package_dir, '--mode', 'preflight')
+        self.assertEqual(preview.returncode, 0, preview.stdout)
+        self.assertEqual(preview.stdout.splitlines(), [
+            'PREFLIGHT PASSED',
+            f'project_root={self.root.resolve()}',
+            f'package_dir={(self.root / package_dir).resolve()}',
+            'scope=project root and package path only',
+        ])
+
+        validation = self.validate_cli(package_dir)
+        self.assertEqual(validation.returncode, 1)
+        self.assertEqual(validation.stdout.splitlines()[0], 'VALIDATION FAILED')
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_preflight_reports_unsafe_package_path_as_preflight_failure(self):
+        preview = self.validate_cli('../outside', '--mode', 'preflight')
+        self.assertEqual(preview.returncode, 1)
+        self.assertEqual(preview.stdout.splitlines()[0], 'PREFLIGHT FAILED')
+        self.assertIn(f'package_dir={(self.root.parent / "outside").resolve()}', preview.stdout)
+        self.assertIn('package directory escapes the confirmed project root', preview.stdout)
+        self.assertNotIn('VALIDATION', preview.stdout)
 
     def test_dry_run_writes_nothing(self):
         result=self.cli('--dry-run')
@@ -110,6 +148,35 @@ class NewPackageTests(unittest.TestCase):
         result=self.cli()
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(list(target.iterdir()),[])
+
+    def test_internal_document_directory_symlink_creates_valid_package(self):
+        target = self.root / 'handbook'
+        target.mkdir()
+        try:
+            (self.root / 'docs').symlink_to(target.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('host does not permit symbolic links')
+        preview = self.cli('--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(list(target.iterdir()), [])
+        created = self.cli()
+        self.assertEqual(created.returncode, 0, created.stderr)
+        package = 'pre-development/REQ-001-local-export'
+        self.assertEqual(validate_package(str(self.root), f'docs/{package}'), [])
+        self.assertEqual(validate_package(str(self.root), f'handbook/{package}'), [])
+
+    def test_dangling_package_symlink_is_left_in_place(self):
+        link = self.root / 'docs/pre-development/REQ-001-local-export'
+        link.parent.mkdir(parents=True)
+        try:
+            link.symlink_to('another-location', target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('host does not permit symbolic links')
+        result = self.cli()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('package already exists', result.stderr)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(list(link.parent.iterdir()), [link])
 
     def test_missing_project_is_not_created(self):
         self.root=self.root/'missing'
