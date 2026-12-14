@@ -1,0 +1,165 @@
+{
+  "requirements": [
+    {
+      "id": "REQ-LOCAL",
+      "statement": "本地成功写入后提示用户，无需远程资源号。",
+      "source_ids": [
+        "SRC-001",
+        "SRC-002"
+      ],
+      "acceptance_ids": [
+        "AC-LOCAL"
+      ]
+    },
+    {
+      "id": "REQ-SEND",
+      "statement": "选择上传才发起请求，不得损坏本地结果。",
+      "source_ids": [
+        "SRC-001"
+      ],
+      "acceptance_ids": [
+        "AC-SEND"
+      ]
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-LOCAL",
+      "criterion": "断网或联网未选上传时都能本地导出空列表，内容、标准输出与退出码符合约定。写入失败退出码 1，不报成功且不改旧文件。",
+      "method": "分别断网和联网导出，均不选上传，两次均核对零网络请求、文件字节、stdout 和退出码。模拟拒绝写入或使用无写权限的目录，对比失败时的退出码、stdout 和原文件字节。"
+    },
+    {
+      "id": "AC-SEND",
+      "criterion": "取消、拒绝、超时或重复提交均保留原文件，不重复创建对象。",
+      "method": "确定协议后模拟授权拒绝、超时重试和取消，比对本地摘要、远程对象数及请求记录。"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "CON-LOCAL",
+      "owner": "CLI",
+      "state": "confirmed",
+      "definition": "空列表文件字节为 6e 61 6d 65 0a，退出码 0。写入失败退出码 1，保留原文件。成功的标准输出为“已导出到本机”。",
+      "evidence": "request.md 和 fixture-v1 的 EXPORT-EMPTY 规则。"
+    },
+    {
+      "id": "CON-SEND",
+      "owner": "API",
+      "state": "proposed",
+      "definition": "使用本地文件，鉴权方式、远端对象标识与重试规则待定。",
+      "evidence": "演示输入 request.md，远程规则仍待补齐。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "DEV-LOCAL",
+      "title": "离线导出",
+      "objective": "本地成功写入后提示用户，无需远程资源号。",
+      "scope": [
+        "空列表文件字节为 6e 61 6d 65 0a，退出码 0。写入失败退出码 1，保留原文件。成功的标准输出为“已导出到本机”。"
+      ],
+      "non_goals": [
+        "访问网络或改写旧文件"
+      ],
+      "requirements": [
+        "REQ-LOCAL"
+      ],
+      "acceptance_ids": [
+        "AC-LOCAL"
+      ],
+      "contracts": [
+        "CON-LOCAL"
+      ],
+      "depends_on": [],
+      "owner": "CLI",
+      "responsibility": "export",
+      "collaborators": [
+        "QA"
+      ],
+      "slice_id": "SLICE-LOCAL",
+      "write_paths": [
+        "cli/export"
+      ]
+    },
+    {
+      "id": "DEV-SEND",
+      "title": "可选上传",
+      "objective": "选择上传才发起请求，不得损坏本地结果。",
+      "scope": [
+        "使用本地文件，鉴权方式、远端对象标识与重试规则待定。"
+      ],
+      "non_goals": [
+        "改变本地导出完成条件"
+      ],
+      "requirements": [
+        "REQ-SEND"
+      ],
+      "acceptance_ids": [
+        "AC-SEND"
+      ],
+      "contracts": [
+        "CON-SEND"
+      ],
+      "depends_on": [
+        "DEV-LOCAL"
+      ],
+      "owner": "API",
+      "responsibility": "upload",
+      "collaborators": [
+        "QA"
+      ],
+      "slice_id": "SLICE-SEND",
+      "write_paths": [
+        "service/send"
+      ]
+    }
+  ],
+  "slices": [
+    {
+      "id": "SLICE-LOCAL",
+      "task_ids": [
+        "DEV-LOCAL"
+      ],
+      "readiness": "ready",
+      "blockers": [],
+      "conditions": [],
+      "authorized": false,
+      "integration_owner": "CLI",
+      "acceptance_owner": "QA"
+    },
+    {
+      "id": "SLICE-SEND",
+      "task_ids": [
+        "DEV-SEND"
+      ],
+      "readiness": "not_ready",
+      "blockers": [
+        "业务负责人和 API 尚未确认远程鉴权、重复提交和取消语义。"
+      ],
+      "conditions": [],
+      "authorized": false,
+      "integration_owner": "API",
+      "acceptance_owner": "QA"
+    }
+  ],
+  "changes": [
+    {
+      "kind": "changed",
+      "id": "REQ-LOCAL",
+      "before": "空列表只含表头，成功退出",
+      "after": "本地成功写入后提示用户，无需远程资源号。",
+      "affected_tasks": [
+        "DEV-LOCAL"
+      ]
+    },
+    {
+      "kind": "added",
+      "id": "REQ-SEND",
+      "before": "无上传入口",
+      "after": "选择上传才发起请求，不得损坏本地结果。",
+      "affected_tasks": [
+        "DEV-SEND"
+      ]
+    }
+  ]
+}

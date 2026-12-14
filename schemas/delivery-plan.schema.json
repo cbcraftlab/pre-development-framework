@@ -226,6 +226,15 @@
             "type": "string",
             "minLength": 1,
             "pattern": "\\S"
+          },
+          "write_paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -369,6 +378,30 @@
               "approved_package_version": {
                 "type": "string",
                 "minLength": 1
+              },
+              "content_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "carry_forward": {
+                "type": "object",
+                "properties": {
+                  "to_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "to_version",
+                  "evidence"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -384,6 +417,35 @@
           },
           "acceptance_owner": {
             "type": "string"
+          },
+          "independent_review": {
+            "type": "object",
+            "properties": {
+              "reviewer": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "reviewer",
+              "evidence"
+            ],
+            "additionalProperties": false
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "uniqueItems": true
           }
         },
         "required": [

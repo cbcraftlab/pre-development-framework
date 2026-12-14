@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <title>离线导出与可选上传</title>
+  <!-- predev-meta: framework_version=0.11.0-candidate.1; package_id=REQ-005; package_version=0.1.0; baseline_status=candidate; readiness=not_ready; development_scope=none -->
+  <!-- predev-derived-from: development-ready.md -->
+  <!-- predev-source-sha256: 659ddb5eddce6de749c3af4a5d4594a36377e94769a14aa9c20a4ebc824c565b -->
+  <style>
+    :root { color-scheme: light dark; --bg:#f5f7fb; --paper:#fff; --text:#172033; --muted:#64748b; --line:#dbe3ef; --head:#eef4ff; --accent:#2563eb; --warn-bg:#fff7df; --warn-line:#f59e0b; --code:#eef2f7; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.72; }
+    .shell { display:grid; grid-template-columns:280px minmax(0,1fr); max-width:1680px; margin:0 auto; }
+    .toc { position:sticky; top:0; align-self:start; height:100vh; overflow:auto; padding:28px 22px; border-right:1px solid var(--line); background:var(--paper); }
+    .toc strong { display:block; margin-bottom:12px; }
+    .toc ul { list-style:none; padding:0; margin:0; }
+    .toc li { margin:3px 0; }
+    .toc .level-3 { padding-left:14px; font-size:13px; }
+    .toc a { color:var(--muted); text-decoration:none; }
+    .toc a:hover { color:var(--accent); }
+    main { min-width:0; margin:28px; padding:48px 54px 80px; background:var(--paper); border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 34px rgba(15,23,42,.06); }
+    h1 { margin:0 0 26px; font-size:32px; line-height:1.25; }
+    h2 { margin:58px 0 18px; padding-bottom:10px; border-bottom:2px solid var(--line); font-size:25px; }
+    h3 { margin:36px 0 14px; font-size:20px; }
+    h4 { margin:26px 0 10px; font-size:17px; }
+    p { margin:10px 0; }
+    a { color:var(--accent); }
+    main img { max-width:100%; height:auto; }
+    code { padding:2px 6px; border-radius:5px; background:var(--code); font-family:"SFMono-Regular",Consolas,monospace; font-size:.9em; }
+    pre { overflow:auto; padding:18px; border:1px solid var(--line); border-radius:10px; background:var(--code); }
+    pre code { padding:0; background:transparent; }
+    blockquote { margin:18px 0; padding:14px 18px; border-left:4px solid var(--warn-line); background:var(--warn-bg); border-radius:0 8px 8px 0; }
+    ul,ol { padding-left:26px; }
+    li { margin:4px 0; }
+    .table-wrap { width:100%; margin:18px 0 28px; overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
+    table { width:100%; border-collapse:separate; border-spacing:0; font-size:14px; line-height:1.55; }
+    th { position:sticky; top:0; padding:11px 12px; text-align:left; vertical-align:top; background:var(--head); border-bottom:1px solid var(--line); white-space:nowrap; }
+    td { min-width:108px; padding:11px 12px; vertical-align:top; border-bottom:1px solid var(--line); }
+    tr:last-child td { border-bottom:0; }
+    tbody tr:nth-child(even) { background:color-mix(in srgb,var(--head) 35%,transparent); }
+    .diagram { margin:24px 0 34px; padding:16px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+    .diagram a { display:block; }
+    .diagram img { display:block; width:100%; height:auto; max-height:900px; object-fit:contain; }
+    figcaption { margin-top:10px; color:#475569; text-align:center; font-size:14px; }
+    .diagram-source { margin:-22px 0 30px; color:var(--muted); font-size:13px; }
+    .diagram-source summary { cursor:pointer; user-select:none; }
+    .diagram-source pre { margin-top:8px; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#0f172a; --paper:#111c30; --text:#e5edf8; --muted:#a7b4c7; --line:#30405a; --head:#192b49; --accent:#7db2ff; --warn-bg:#3a2d12; --warn-line:#fbbf24; --code:#1d293d; }
+      .diagram { background:#fff; }
+      tbody tr:nth-child(even) { background:#15223a; }
+    }
+    @media (max-width:980px) { .shell { display:block; } .toc { position:relative; height:auto; border-right:0; border-bottom:1px solid var(--line); } main { margin:12px; padding:28px 20px 60px; } h1 { font-size:27px; } h2 { font-size:22px; } }
+    @media print { body { background:#fff; } .shell { display:block; max-width:none; } .toc { display:none; } main { margin:0; padding:0; border:0; box-shadow:none; } .table-wrap { overflow:visible; } table { font-size:10px; } .diagram { break-inside:avoid; } }
+    .shell { max-width:1480px; grid-template-columns:248px minmax(0,1fr); overflow-wrap:anywhere; }
+    main { margin:22px; padding:32px clamp(20px,3vw,48px) 72px; }
+    .toc { font-size:14px; }
+    .toc li { margin:7px 0; }
+    .toc .toggle { display:none; }
+    a { text-underline-offset:.2em; }
+    :target { scroll-margin-top:16px; }
+    #handoff { padding-bottom:16px; margin-bottom:24px; border-bottom:1px solid var(--line); }
+    #handoff h1 { font-size:clamp(22px,2.2vw,32px); margin:6px 0 18px; }
+    #handoff p { margin:6px 0; font-size:15px; line-height:1.6; }
+    #handoff .identity, #handoff .disclaimer { color:var(--muted); font-size:14px; }
+    #handoff .disclaimer { margin-bottom:14px; }
+    #handoff strong { margin-right:.45em; }
+    .status { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 14px;
+        background:var(--head); border-radius:10px; padding:12px 0; text-align:center; }
+    .status div + div { border-left:1px solid var(--line); }
+    .status dt { font-size:13px; }
+    .status dd { margin:0; font-size:18px; font-weight:650; }
+    .plan th, .plan td { min-width:0; white-space:normal; }
+    .plan ul, .plan dl { margin:0; }
+    .plan ul { padding-left:1.2em; }
+    .plan dt { color:var(--muted); font-size:13px; }
+    .plan dd { margin:0 0 6px; }
+    @media screen and (max-width:980px) {
+      .toc { padding:8px 16px; }
+      .toc strong, .toc:not(:target) ul { display:none; }
+      .toc:not(:target) .expand, .toc:target .collapse { display:inline-block; padding:3px 0; color:var(--accent); }
+      main { margin:0; padding:16px 16px 50px; border:0; border-radius:0; }
+      #handoff .identity, #handoff .disclaimer { font-size:13px; }
+      #handoff h1 { margin:6px 0 12px; }
+      .status dd { font-size:15px; }
+      .status { padding:8px 0; }
+      h2 { margin-top:36px; }
+      .plan table, .plan tbody, .plan tr { display:block; }
+      .plan thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+      .plan td { display:grid; grid-template-columns:6.2em minmax(0,1fr); gap:6px; padding:7px 10px; border:0; }
+      .plan td::before { content:attr(data-label); font-weight:600; }
+      .plan tr + tr { border-top:1px solid var(--line); }
+    }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { h2,h3 { break-after:avoid; } tr { break-inside:avoid; } #handoff { break-inside:avoid; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="toc" id="package-toc" aria-label="目录"><strong>文档目录</strong><a class="toggle expand" href="#package-toc">展开目录</a><a class="toggle collapse" href="#handoff">收起目录</a><ul><li class="level-2"><a href="#handoff">接手概览</a></li>
+<li class="level-2"><a href="#离线导出-slice-local">离线导出 · SLICE-LOCAL</a></li>
+<li class="level-2"><a href="#可选上传-slice-send">可选上传 · SLICE-SEND</a></li>
+<li class="level-2"><a href="#接手与复核">接手与复核</a></li>
+<li class="level-2"><a href="#structured-plan">结构化交付映射</a></li>
+<li class="level-3"><a href="#plan-acceptance">验收标准与验证方法</a></li>
+<li class="level-3"><a href="#plan-tasks">任务与依赖</a></li>
+<li class="level-3"><a href="#plan-boundaries">职责边界</a></li>
+<li class="level-3"><a href="#plan-team">团队已确认职责</a></li>
+<li class="level-3"><a href="#plan-slices">切片与授权登记</a></li>
+<li class="level-3"><a href="#plan-requirements">需求与来源</a></li>
+<li class="level-3"><a href="#plan-links">任务关联</a></li>
+<li class="level-3"><a href="#plan-contracts">契约与所有权</a></li>
+<li class="level-3"><a href="#plan-changes">变更记录</a></li></ul></nav>
+    <main><header id="handoff">
+    <p class="identity">项目 SYNTHETIC-TASK-TOOL · REQ-005 · 包版本 0.1.0 · 框架 0.11.0-candidate.1 · 需求变更 / 完整</p>
+    <h1 id="离线导出与可选上传">离线导出与可选上传</h1>
+    <dl class="status" aria-label="清单登记状态"><div><dt>材料就绪度</dt><dd>未就绪</dd></div><div><dt>基线批准</dt><dd>候选</dd></div><div><dt>开发范围</dt><dd>未授权</dd></div></dl>
+    <p><strong>阻塞原因</strong> SLICE-SEND · 业务负责人和 API 尚未确认远程鉴权、重复提交和取消语义。</p>
+    <p class="disclaimer">本页仅展示登记状态，未核实批准真实性，也不授予开发权限。</p>
+    <p><strong>项目索引</strong> <a href="../index.md">docs/pre-development/index.md</a></p>
+    <p><strong>包内入口</strong> <a href="development-ready.md">正文</a> · <a href="package-manifest.json">清单</a> · <a href="project-context.json">项目上下文</a> · <a href="delivery-plan.json">交付计划</a></p>
+    <p><strong>接手核对</strong> <a href="#plan-tasks">任务与依赖</a> · <a href="#plan-slices">切片与授权</a></p>
+    <p><strong>验证方法</strong> 按任务对应的验收编号，核对<a href="#plan-acceptance">2 项验收标准与验证方法</a>。</p>
+    </header>
+<p>本包用于交接演练。尚未授权开发，也没有真实运行结果。先看<a href="request.md">输入</a>、<a href="../index.md">项目索引</a>及<a href="delivery-plan.json">交付计划</a>。</p>
+<figure class="diagram"><a href="flow.svg"><img src="flow.svg" alt="写入与上传分别处理"></a><figcaption>写入与上传分别处理</figcaption></figure>
+<h2 id="离线导出-slice-local">离线导出 · SLICE-LOCAL</h2>
+<p>COMM-1 只涉及本地文件。CLI 负责写入，QA 按 AC-LOCAL 核对断网和写入失败。不能把网络请求、登录或获取资源号放在导出之前。本次演示的空列表输入为 <code>[]</code>。成功时目标文件的十六进制字节应为 <code>6e 61 6d 65 0a</code>（UTF-8 的 name 加 LF，无 BOM）。写入失败退出码为 1，保留原文件且不显示成功提示。还应在联网时只选导出，观察到零次上传和资源号请求，避免断网掩盖后台自动请求。旧版输出依据见<a href="../REQ-003-sample/synthetic-baseline.md">已选基线</a>。</p>
+<h2 id="可选上传-slice-send">可选上传 · SLICE-SEND</h2>
+<p>COMM-2 只能由用户在本地导出后另行发起。API 与业务负责人先确认鉴权、请求去重和取消后的最终状态。若要求先取远程号，须同时复核本地流程的离线承诺及两处验收，不得沿用旧决定。</p>
+<h2 id="接手与复核">接手与复核</h2>
+<p>在框架仓库根目录执行以下只读检查。命令核对准备包，演示项目尚无业务可执行文件。</p>
+<pre><code class="language-sh">python3 -B scripts/review_package.py --project-root &quot;$PWD/examples/synthetic-project&quot; --package-dir docs/pre-development/REQ-005-offline-export</code></pre>
+<p>复核人应能分别回答哪些材料可评审、谁负责上下游、断网和失败如何判断、现在哪些工作确实获准。</p><h2 id="structured-plan">结构化交付映射</h2><h3 id="plan-acceptance">验收标准与验证方法</h3><div class="table-wrap plan"><table aria-labelledby="plan-acceptance"><thead><tr><th scope="col">验收</th><th scope="col">验收标准</th><th scope="col">验证方法</th><th scope="col">对应任务</th></tr></thead><tbody><tr><td data-label="验收"><div>AC-LOCAL</div></td><td data-label="验收标准"><div>断网或联网未选上传时都能本地导出空列表，内容、标准输出与退出码符合约定。写入失败退出码 1，不报成功且不改旧文件。</div></td><td data-label="验证方法"><div>分别断网和联网导出，均不选上传，两次均核对零网络请求、文件字节、stdout 和退出码。模拟拒绝写入或使用无写权限的目录，对比失败时的退出码、stdout 和原文件字节。</div></td><td data-label="对应任务"><div>DEV-LOCAL</div></td></tr><tr><td data-label="验收"><div>AC-SEND</div></td><td data-label="验收标准"><div>取消、拒绝、超时或重复提交均保留原文件，不重复创建对象。</div></td><td data-label="验证方法"><div>确定协议后模拟授权拒绝、超时重试和取消，比对本地摘要、远程对象数及请求记录。</div></td><td data-label="对应任务"><div>DEV-SEND</div></td></tr></tbody></table></div><h3 id="plan-tasks">任务与依赖</h3><div class="table-wrap plan"><table aria-labelledby="plan-tasks"><thead><tr><th scope="col">任务</th><th scope="col">所属切片</th><th scope="col">负责人</th><th scope="col">前置任务</th><th scope="col">对应验收</th></tr></thead><tbody><tr><td data-label="任务"><div>DEV-LOCAL 离线导出</div></td><td data-label="所属切片"><div>SLICE-LOCAL</div></td><td data-label="负责人"><div>CLI</div></td><td data-label="前置任务"><div>无</div></td><td data-label="对应验收"><div>AC-LOCAL</div></td></tr><tr><td data-label="任务"><div>DEV-SEND 可选上传</div></td><td data-label="所属切片"><div>SLICE-SEND</div></td><td data-label="负责人"><div>API</div></td><td data-label="前置任务"><div>DEV-LOCAL</div></td><td data-label="对应验收"><div>AC-SEND</div></td></tr></tbody></table></div><h3 id="plan-boundaries">职责边界</h3><div class="table-wrap plan"><table aria-labelledby="plan-boundaries"><thead><tr><th scope="col">任务</th><th scope="col">分工</th><th scope="col">目标与范围</th><th scope="col">非目标</th><th scope="col">独占写入路径</th></tr></thead><tbody><tr><td data-label="任务"><div>DEV-LOCAL</div></td><td data-label="分工"><div><dl><dt>任务职责</dt><dd>export</dd><dt>协作者</dt><dd>QA</dd></dl></div></td><td data-label="目标与范围"><div><dl><dt>目标</dt><dd>本地成功写入后提示用户，无需远程资源号。</dd><dt>范围</dt><dd>空列表文件字节为 6e 61 6d 65 0a，退出码 0。写入失败退出码 1，保留原文件。成功的标准输出为“已导出到本机”。</dd></dl></div></td><td data-label="非目标"><div>访问网络或改写旧文件</div></td><td data-label="独占写入路径"><div>cli/export</div></td></tr><tr><td data-label="任务"><div>DEV-SEND</div></td><td data-label="分工"><div><dl><dt>任务职责</dt><dd>upload</dd><dt>协作者</dt><dd>QA</dd></dl></div></td><td data-label="目标与范围"><div><dl><dt>目标</dt><dd>选择上传才发起请求，不得损坏本地结果。</dd><dt>范围</dt><dd>使用本地文件，鉴权方式、远端对象标识与重试规则待定。</dd></dl></div></td><td data-label="非目标"><div>改变本地导出完成条件</div></td><td data-label="独占写入路径"><div>service/send</div></td></tr></tbody></table></div><h3 id="plan-team">团队已确认职责</h3><div class="table-wrap plan"><table aria-labelledby="plan-team"><thead><tr><th scope="col">成员</th><th scope="col">已确认职责</th><th scope="col">可用时间</th></tr></thead><tbody><tr><td data-label="成员"><div>CLI</div></td><td data-label="已确认职责"><div>export</div></td><td data-label="可用时间"><div>合成角色</div></td></tr><tr><td data-label="成员"><div>API</div></td><td data-label="已确认职责"><div>upload</div></td><td data-label="可用时间"><div>合成角色</div></td></tr><tr><td data-label="成员"><div>QA</div></td><td data-label="已确认职责"><div>verification</div></td><td data-label="可用时间"><div>合成角色</div></td></tr></tbody></table></div><h3 id="plan-slices">切片与授权登记</h3><div class="table-wrap plan"><table aria-labelledby="plan-slices"><thead><tr><th scope="col">切片</th><th scope="col">任务</th><th scope="col">材料就绪度</th><th scope="col">开发授权</th><th scope="col">责任人</th><th scope="col">阻塞原因</th></tr></thead><tbody><tr><td data-label="切片"><div>SLICE-LOCAL</div></td><td data-label="任务"><div>DEV-LOCAL</div></td><td data-label="材料就绪度"><div>已就绪</div></td><td data-label="开发授权"><div>未登记</div></td><td data-label="责任人"><div><dl><dt>联调</dt><dd>CLI</dd><dt>验收</dt><dd>QA</dd></dl></div></td><td data-label="阻塞原因"><div>无</div></td></tr><tr><td data-label="切片"><div>SLICE-SEND</div></td><td data-label="任务"><div>DEV-SEND</div></td><td data-label="材料就绪度"><div>未就绪</div></td><td data-label="开发授权"><div>未登记</div></td><td data-label="责任人"><div><dl><dt>联调</dt><dd>API</dd><dt>验收</dt><dd>QA</dd></dl></div></td><td data-label="阻塞原因"><div>业务负责人和 API 尚未确认远程鉴权、重复提交和取消语义。</div></td></tr></tbody></table></div><h3 id="plan-requirements">需求与来源</h3><div class="table-wrap plan"><table aria-labelledby="plan-requirements"><thead><tr><th scope="col">需求</th><th scope="col">需求行为</th><th scope="col">来源</th><th scope="col">对应验收</th></tr></thead><tbody><tr><td data-label="需求"><div>REQ-LOCAL</div></td><td data-label="需求行为"><div>本地成功写入后提示用户，无需远程资源号。</div></td><td data-label="来源"><div><ul><li>SRC-001</li><li>SRC-002</li></ul></div></td><td data-label="对应验收"><div>AC-LOCAL</div></td></tr><tr><td data-label="需求"><div>REQ-SEND</div></td><td data-label="需求行为"><div>选择上传才发起请求，不得损坏本地结果。</div></td><td data-label="来源"><div>SRC-001</div></td><td data-label="对应验收"><div>AC-SEND</div></td></tr></tbody></table></div><h3 id="plan-links">任务关联</h3><div class="table-wrap plan"><table aria-labelledby="plan-links"><thead><tr><th scope="col">任务</th><th scope="col">需求</th><th scope="col">契约</th></tr></thead><tbody><tr><td data-label="任务"><div>DEV-LOCAL</div></td><td data-label="需求"><div>REQ-LOCAL</div></td><td data-label="契约"><div>CON-LOCAL</div></td></tr><tr><td data-label="任务"><div>DEV-SEND</div></td><td data-label="需求"><div>REQ-SEND</div></td><td data-label="契约"><div>CON-SEND</div></td></tr></tbody></table></div><h3 id="plan-contracts">契约与所有权</h3><div class="table-wrap plan"><table aria-labelledby="plan-contracts"><thead><tr><th scope="col">契约</th><th scope="col">负责人</th><th scope="col">登记状态</th><th scope="col">契约定义</th><th scope="col">证据</th></tr></thead><tbody><tr><td data-label="契约"><div>CON-LOCAL</div></td><td data-label="负责人"><div>CLI</div></td><td data-label="登记状态"><div>已确认</div></td><td data-label="契约定义"><div>空列表文件字节为 6e 61 6d 65 0a，退出码 0。写入失败退出码 1，保留原文件。成功的标准输出为“已导出到本机”。</div></td><td data-label="证据"><div>request.md 和 fixture-v1 的 EXPORT-EMPTY 规则。</div></td></tr><tr><td data-label="契约"><div>CON-SEND</div></td><td data-label="负责人"><div>API</div></td><td data-label="登记状态"><div>拟议</div></td><td data-label="契约定义"><div>使用本地文件，鉴权方式、远端对象标识与重试规则待定。</div></td><td data-label="证据"><div>演示输入 request.md，远程规则仍待补齐。</div></td></tr></tbody></table></div><h3 id="plan-changes">变更记录</h3><div class="table-wrap plan"><table aria-labelledby="plan-changes"><thead><tr><th scope="col">标识</th><th scope="col">变更类型</th><th scope="col">原语义</th><th scope="col">新语义</th><th scope="col">影响任务</th></tr></thead><tbody><tr><td data-label="标识"><div>REQ-LOCAL</div></td><td data-label="变更类型"><div>changed</div></td><td data-label="原语义"><div>空列表只含表头，成功退出</div></td><td data-label="新语义"><div>本地成功写入后提示用户，无需远程资源号。</div></td><td data-label="影响任务"><div>DEV-LOCAL</div></td></tr><tr><td data-label="标识"><div>REQ-SEND</div></td><td data-label="变更类型"><div>added</div></td><td data-label="原语义"><div>无上传入口</div></td><td data-label="新语义"><div>选择上传才发起请求，不得损坏本地结果。</div></td><td data-label="影响任务"><div>DEV-SEND</div></td></tr></tbody></table></div></main>
+  </div>
+</body>
+</html>

@@ -8,6 +8,8 @@ from unittest.mock import patch
 from pathlib import Path
 
 from render_readable_package import build_html, split_table_row, render_inline
+from approval_scope import project_scope
+from package_versions import CURRENT_VERSION
 from validate_project_package import validate_package
 
 FRAMEWORK = Path(__file__).resolve().parents[1]
@@ -64,6 +66,14 @@ def materialize(package, manifest, context, plan, extra=''):
             '## 交付映射\n\n引用 delivery-plan.json；规则及验收见 REQ-F1、AC-1。\n\n'
             '| 情况 | 行为 |\n| --- | --- |\n| 空列表 | 仅表头，成功 |\n'+extra)
     (package/'development-ready.md').write_text(text, encoding='utf-8')
+    # Pin a synthetic approval once, after the fixture has its final subject.
+    pending = [s for s in plan['slices'] if 'approval' in s and
+               'content_sha256' not in s['approval']]
+    if pending and manifest['framework_version'] == CURRENT_VERSION:
+        review = project_scope(package.parents[2], package, manifest, context, plan, text)
+        for sl in pending:
+            sl['approval']['content_sha256'] = review['slices'][sl['id']]['content_sha256']
+        write_json(package/'delivery-plan.json', plan)
     # Generate a placeholder target before fingerprinting (readable target is excluded).
     (package/'development-ready.html').write_text('', encoding='utf-8')
     (package/'development-ready.html').write_text(build_html(package/'development-ready.md',text),encoding='utf-8')
@@ -406,7 +416,7 @@ class CurrentPackageTests(unittest.TestCase):
 
     def test_delta_with_change_ledger(self):
         self.m.update(mode='delta',route='light',baseline_refs=[{'package_id':'REQ-OLD','version':'1.0',
-                       'locator':'历史基线（合成引用）','reused_items':['REQ-F1']}])
+                       'locator':'synthetic-prd.md','reused_items':['REQ-F1']}])
         self.d['changes']=[{'kind':'changed','id':'REQ-F1','before':'空列表不生成文件',
                            'after':'空列表生成仅表头 CSV','affected_tasks':['DEV-1']}]
         self.assertEqual(self.run_check(),[])

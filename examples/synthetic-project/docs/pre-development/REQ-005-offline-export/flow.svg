@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 126" role="img" aria-labelledby="title">
+  <title id="title">本地写入独立完成，另选上传才访问远程服务</title>
+  <rect width="680" height="126" rx="14" fill="#f3f6fa"/>
+  <path d="M138 69H274" stroke="#1b675a" stroke-width="2"/>
+  <path d="M410 69H540" stroke="#946210" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="m267 63 10 6-10 6Z" fill="#1b675a"/><path d="m534 63 10 6-10 6Z" fill="#946210"/>
+  <rect x="14" y="46" width="124" height="46" rx="7" fill="#173857"/>
+  <rect x="279" y="46" width="129" height="46" rx="7" fill="#1b675a"/>
+  <rect x="545" y="46" width="121" height="46" rx="7" fill="#f8e5b8"/>
+  <g font-family="sans-serif" font-size="15" text-anchor="middle">
+    <text x="76" y="75" fill="white">导出命令</text>
+    <text x="343" y="75" fill="white">本地文件</text>
+    <text x="605" y="75" fill="#624211">远程服务待定</text>
+    <text x="207" y="38" fill="#174d43">COMM-1</text><text x="207" y="94" fill="#174d43">本地写入</text>
+    <text x="476" y="38" fill="#624211">COMM-2</text><text x="476" y="94" fill="#624211">另选上传</text>
+  </g>
+</svg>

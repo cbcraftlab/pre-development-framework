@@ -1,0 +1,43 @@
+{
+  "framework_version": "0.11.0-candidate.1",
+  "project_id": "SYNTHETIC-TASK-TOOL",
+  "assignment_policy": "fixed",
+  "hard_constraints": [],
+  "preferences": [],
+  "team": [
+    {
+      "member_id": "CLI",
+      "confirmed_responsibilities": [
+        "export"
+      ],
+      "availability": "合成角色",
+      "capabilities": [
+        "本地文件"
+      ]
+    },
+    {
+      "member_id": "API",
+      "confirmed_responsibilities": [
+        "upload"
+      ],
+      "availability": "合成角色",
+      "capabilities": [
+        "服务接口"
+      ]
+    },
+    {
+      "member_id": "QA",
+      "confirmed_responsibilities": [
+        "verification"
+      ],
+      "availability": "合成角色",
+      "capabilities": [
+        "独立验收"
+      ]
+    }
+  ],
+  "suggested_changes": [],
+  "unknowns": [
+    "远程身份和重复提交策略未定。"
+  ]
+}

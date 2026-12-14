@@ -1,11 +1,14 @@
-# 合成示例
+# 合成交接示例
 
-下列合成包用于演示字段、模式与阅读方式，不含真实批准，不证明整套产品可开发。前三个微型包为 candidate + ready + none；第四个通用示意为 candidate + not_ready + none，展示材料不足时保留阻塞。资料与人员全部虚构。
+[离线导出与可选上传 · 0.11](synthetic-project/docs/pre-development/REQ-005-offline-export/development-ready.md)展示已有需求的增量调整和跨团队交接。离线部分可供评审，上传策略待定。两者均未获开发授权。下载后打开[阅读版](synthetic-project/docs/pre-development/REQ-005-offline-export/development-ready.html)，或按[复核指南](../docs/review.md)查看受影响的下游。
 
-- [new：CLI 空列表导出](synthetic-project/docs/pre-development/REQ-001-sample/development-ready.html)
-- [enhancement：复用接口展示状态](synthetic-project/docs/pre-development/REQ-002-sample/development-ready.html)
-- [delta：保留基线、补充提示](synthetic-project/docs/pre-development/REQ-003-sample/development-ready.html)
-- [complete：虚构 Web 端与服务器的边界示意](synthetic-project/docs/pre-development/REQ-004-web-server/development-ready.html)
-- [同一个项目的多包索引](synthetic-project/docs/pre-development/index.md)
+## 0.10 兼容样例
 
-前三个微型包突出机器契约，第四个包只用某 Web 端与服务器的抽象场景展示完整路线的组织方式，不承载任何真实项目业务。未执行独立模型复读或真实实现验收；不能复制合成来源充当运行事实。多包导航和目录迁移可由脚本验证。
+- [轻量新需求](synthetic-project/docs/pre-development/REQ-001-sample/development-ready.html)
+- [复用既有接口](synthetic-project/docs/pre-development/REQ-002-sample/development-ready.html)
+- [增量提示](synthetic-project/docs/pre-development/REQ-003-sample/development-ready.html)
+- [完整路线边界示意](synthetic-project/docs/pre-development/REQ-004-web-server/development-ready.html)
+
+四份旧包保留原字节。第三份旧示例的验收要求包含退出码，验证方法只写明标准输出与文件字节。可用[新版增量输入](../templates/delta-input.json)演练补充验收方法。所有材料均为合成数据。
+
+[多包索引](synthetic-project/docs/pre-development/index.md) · [从零开始](../docs/quickstart.md)

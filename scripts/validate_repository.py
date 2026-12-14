@@ -33,6 +33,16 @@ REQUIRED_FILES = [
     "integrations/ci-cd/release-checklist.md",
     "scripts/test_ci_cd_adapter.py",
     ".github/workflows/validate.yml",
+    "docs/intake.md",
+    "docs/review.md",
+    "scripts/approval_scope.py",
+    "scripts/review_package.py",
+    "scripts/test_approval_scope.py",
+    "scripts/test_intake.py",
+    "scripts/test_readable.py",
+    "templates/delta-input.json",
+    "validation/candidate-0.11-review.md",
+    "examples/synthetic-project/docs/pre-development/REQ-005-offline-export/package-manifest.json",
     "scripts/new_package.py",
     "scripts/package_versions.py",
     "scripts/check_all.py",
@@ -93,6 +103,7 @@ REQUIRED_FILES = [
 
 TEMPLATE_SCHEMA_PAIRS = [
     ("templates/quick-input.json", "schemas/quick-input.schema.json"),
+    ("templates/delta-input.json", "schemas/quick-input.schema.json"),
     ("templates/delivery-plan.json", "schemas/delivery-plan.schema.json"),
     ("templates/00-project-context.json", "schemas/project-context.schema.json"),
     ("templates/package-manifest.json", "schemas/package-manifest.schema.json"),
@@ -120,6 +131,12 @@ REQUIRED_EVALS = {
     "EVAL-017": "project_id",
     "EVAL-018": "CLI",
     "EVAL-019": "HTML",
+    "EVAL-020": "零文件简评",
+    "EVAL-021": "复用存量证据",
+    "EVAL-022": "批准与语义变更",
+    "EVAL-023": "并行写入与合并",
+    "EVAL-024": "验收方法补漏",
+    "EVAL-025": "交接复读与版本复用",
 }
 
 FORBIDDEN_ACTIVE_DIRECTIVES = [

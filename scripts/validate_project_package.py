@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 from html.parser import HTMLParser
 
+from approval_scope import project_scope
 from validate_repository import validate_schema_subset
 from validate_legacy_package import preflight, build_parser, within
 from package_versions import CURRENT_VERSION, SUPPORTED_CURRENT_VERSIONS
@@ -39,11 +40,20 @@ def local_path(base, raw, errors, label):
     return path
 
 
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'duplicate JSON key: {key}')
+        result[key] = value
+    return result
+
+
 def read_json(path, schema_name, errors):
     if path is None:
         return None
     try:
-        value = json.loads(path.read_text(encoding='utf-8'))
+        value = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_keys)
     except (OSError, ValueError) as exc:
         errors.append(f'cannot read JSON {path.name}: {exc}')
         return None
@@ -105,6 +115,14 @@ def check_sources(manifest, plan, errors):
             errors.append('clarification closure is missing affected IDs in updated_ids')
     if manifest['mode'] in {'enhancement', 'delta'} and not manifest['baseline_refs']:
         errors.append('enhancement/delta requires explicit baseline_refs')
+    if manifest['framework_version'] == VERSION:
+        if manifest['mode'] == 'delta' and not any(c['kind'] != 'unchanged' for c in plan['changes']):
+            errors.append('delta requires actual changes (added, changed or removed)')
+        for change in plan['changes']:
+            if change['kind'] != 'unchanged' and change['before'].strip() == change['after'].strip():
+                errors.append('a change requires different before and after values')
+            if change['kind'] == 'removed' and not change['affected_tasks']:
+                errors.append('removed items require affected_tasks for checking the new behavior')
     if manifest['mode'] == 'delta' and not plan['changes']:
         errors.append('delta requires an explicit change ledger')
 
@@ -206,8 +224,13 @@ def check_plan(manifest, context, plan, errors):
             if 'approval' not in sl:
                 errors.append(f'{sid}: authorized slice requires approval evidence')
         if 'approval' in sl:
-            if sl['approval']['approved_package_version'] != manifest['package_version']:
-                errors.append('approval package version is stale')
+            same_version = sl['approval']['approved_package_version'] == manifest['package_version']
+            carry = sl['approval'].get('carry_forward')
+            if not same_version and not (manifest['framework_version'] == VERSION and carry
+                                         and carry['to_version'] == manifest['package_version']):
+                errors.append(f'{sid}: approval package version is stale')
+            if same_version and carry:
+                errors.append(f'{sid}: carry_forward requires a prior approval version')
             timestamp(sl['approval']['approved_at'], 'approval date', errors)
     for tid in authorized:
         if tid in tasks and not set(tasks[tid]['depends_on']) <= authorized:
@@ -270,7 +293,7 @@ class ImageSources(HTMLParser):
             self.sources.update(value for key, value in attrs if key == 'src')
 
 
-def validate_current(project_root, package_dir, errors):
+def validate_current(project_root, package_dir, errors, review=None):
     manifest = read_json(package_dir / 'package-manifest.json', 'package-manifest.schema.json', errors)
     if manifest is None: return errors
     actual = package_dir.relative_to(project_root).as_posix()
@@ -299,6 +322,14 @@ def validate_current(project_root, package_dir, errors):
     if context is None or plan is None: return errors
     check_sources(manifest, plan, errors)
     check_plan(manifest, context, plan, errors)
+    if manifest['framework_version'] != VERSION:
+        # A new field in a previous format must not silently bypass the new checks.
+        if (any('write_paths' in t for t in plan['tasks']) or
+                any({'source_ids', 'independent_review'} & sl.keys() or
+                    {'content_sha256', 'carry_forward'} & sl.get('approval', {}).keys()
+                    for sl in plan['slices']) or
+                any('verification_evidence' in s for s in manifest['sources'])):
+            errors.append('0.11 review fields require explicit format migration')
     primary = files[manifest['primary_artifact']]
     if primary.parent != package_dir:
         errors.append('primary Markdown must be in package root')
@@ -330,6 +361,16 @@ def validate_current(project_root, package_dir, errors):
             errors.append('diagram image must be visible in primary document')
         if Path(diagram['image']).suffix.lower() not in {'.svg','.png','.jpg','.jpeg','.webp'}:
             errors.append('diagram image must use a supported image format')
+    # Out-of-date approval metadata must not hide the comparison needed to fix it.
+    if (manifest['framework_version'] == VERSION and
+            all('approval package version is stale' in e for e in errors)):
+        result = project_scope(project_root, package_dir, manifest, context, plan, prose)
+        errors.extend(e for e in result['errors'] if e not in errors)
+        if review is not None:
+            review.update(result)
+            review['identity'] = {k: manifest[k] for k in
+                                  ('project_id', 'package_id', 'package_version', 'route',
+                                   'mode', 'readiness', 'baseline_status', 'development_scope')}
     readable = manifest['readable_artifact']
     if manifest['route'] != 'light' and not readable and 'readable_waiver' not in manifest:
         errors.append('standard/complete requires readable HTML or evidenced readable_waiver')
@@ -358,13 +399,14 @@ def validate_current(project_root, package_dir, errors):
     return errors
 
 
-def validate_package(project_root_raw, package_dir_raw):
+def _validate_package(project_root_raw, package_dir_raw, review):
     project_root, package_dir, errors = preflight(project_root_raw, package_dir_raw)
     if errors: return errors
     if not within((package_dir / 'package-manifest.json').resolve(), package_dir):
         return ['manifest escapes package directory']
     try:
-        raw = json.loads((package_dir / 'package-manifest.json').read_text(encoding='utf-8'))
+        raw = json.loads((package_dir / 'package-manifest.json').read_text(encoding='utf-8'),
+                         object_pairs_hook=unique_keys)
     except (OSError, ValueError) as exc:
         return [f'cannot read package manifest: {exc}']
     if not isinstance(raw, dict): return ['package manifest must be an object']
@@ -374,13 +416,18 @@ def validate_package(project_root_raw, package_dir_raw):
             return ['frozen 0.9 package format requires POSIX project_root; migrate explicitly to current format before Windows validation']
         from validate_legacy_package import validate_package as legacy
         return legacy(project_root_raw, package_dir_raw)
-    if version not in SUPPORTED_CURRENT_VERSIONS:
+    if not isinstance(version, str) or version not in SUPPORTED_CURRENT_VERSIONS:
         return [f'unsupported framework_version: {version!r}; explicit migration required']
+    return validate_current(project_root, package_dir, errors, review)
+
+
+def validate_package(project_root_raw, package_dir_raw, review=None):
+    if review is not None:
+        review.clear()
     try:
-        return validate_current(project_root, package_dir, errors)
-    except (OSError, UnicodeError) as exc:
-        errors.append(f'cannot read package artifact: {exc}')
-        return errors
+        return _validate_package(project_root_raw, package_dir_raw, review)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return [f'cannot verify package or reference: {exc}']
 
 
 def main():
@@ -392,8 +439,13 @@ def main():
         print(f'package_dir={package_dir}')
         scope = 'project root and package path only'
     else:
-        errors = validate_package(args.project_root, args.package_dir)
+        review = {}
+        errors = validate_package(args.project_root, args.package_dir, review)
         print('VALIDATION FAILED' if errors else 'VALIDATION PASSED')
+        for note in review.get('notes', []):
+            print(f'note: {note}')
+        if not review and not errors:
+            print('compatibility: historical checks only; no content-bound review')
         scope = ('structure, references, ownership, state, authorization bookkeeping and derived freshness; '
                  'semantic truth and approval authenticity require review')
     for error in errors: print(f'- {error}')

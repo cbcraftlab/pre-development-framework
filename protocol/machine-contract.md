@@ -1,48 +1,56 @@
-# 结构化交付契约（0.10）
+# 0.11 结构化交付契约
 
-## 最小文件与事实归属
+## 每个事实的维护位置
 
-使用模板创建包后，先填真实项目资料，再判定就绪。空白模板通过 JSON 结构检查，不等于可以交付或开工。
+| 文件 | 权威内容 |
+| --- | --- |
+| `package-manifest.json` | 项目和包身份、版本、模式与路线、来源、概要状态和导航 |
+| `project-context.json` | 当前约束、团队可用性、已确认职责、建议与未知项 |
+| `delivery-plan.json` | 需求、验收、契约引用、任务、切片、变更及批准记录 |
+| `development-ready.md` | 行为解释、例外、取舍和复核证据，引用结构化 ID。摘要标记与清单一致 |
+| `development-ready.html` | 从上述事实和登记附件派生，不能直接改结论。阅读豁免见[输出规则](output-management.md) |
 
-| 文件 | 权威内容 | 正文如何使用 |
-| --- | --- | --- |
-| package-manifest.json | 包身份、模式、风险路线、来源、全包结论、授权任务与文件导航 | 摘要与 predev-meta 标记同步清单 |
-| project-context.json | 本次项目约束、成员、已确认职责、可用时间及分工建议 | 解释能力缺口和取舍，不另存一套分工 |
-| delivery-plan.json | 需求、验收、契约引用、任务、切片与变化映射 | 引用稳定 ID，解释规则与拆分理由 |
-| development-ready.md | 产品语义、范围、异常、适用系统视图、决策和复核证据 | 位于包根目录，可按复杂度拆附件 |
-| development-ready.html | 由正文和结构化计划派生的阅读版 | 不单独编辑；附带 JSON 映射表 |
+[任务卡](../templates/07-development-task.json)可辅助分析。最终采用交付计划中的任务和验收引用，不再维护第二张生效任务表。输入模板和合成包不代表真实批准。
 
-`07-development-task.json` 用于分析时展开任务卡；最终将执行所需引用与负责人归入 delivery-plan，不同时维护两套生效任务记录。更多上下文通过任务 scope/objective 或正文 ID 段落表达，业务规则无需复制进每张卡。
+## 来源与复用
 
-## 交付计划字段
+清单 `sources` 区分规范性要求 `normative` 与实际观察 `observed`。`source_policy` 将来源逐一归入权威、辅助或排除三组，每条需求必须有权威的规范性来源。排除输入不参与推理和核验。仅因某份文件存在，不能推断其内容当前有效。
 
-- requirements：`id / statement / source_ids / acceptance_ids`。记录本包范围内需要实现的行为，排除的愿望写非目标。
-- acceptance：`id / criterion / method`。明确输入或前置条件、动作、可观察结果与验证方式；不能只写“正常”。
-- contracts：`id / owner / state / definition / evidence`。definition 可为精确契约正文位置或定义；evidence 为已核对版本或确认记录。空集表示本任务无需跨边界契约，不表示可忽略实际存在的接口。
-- tasks：`id / title / objective / scope / non_goals / requirements / acceptance_ids / contracts / depends_on / owner / responsibility / collaborators / slice_id`。依赖引用本包任务；既有已完成能力引用 baseline_refs 与契约证据，不伪造本包待执行任务。对尚未交付的外包依赖，记录阻塞或受控前置切片，不能当已完成基线。
-- slices：`id / task_ids / readiness / blockers / conditions / authorized / integration_owner / acceptance_owner`。可选 approval 记录批准人、时间、位置和当前包版本。一个人可以兼任实施、联调和验收；人员缺口可暂留空并保持未就绪。
-- changes：`kind / id / before / after / affected_tasks`。delta 必填，其他模式按需。删除条目引用旧 ID；新增、修改、保留条目引用当前计划 ID。被删除需求必须有删除后结果和影响解释，不能机械地把旧任务也保留为授权任务。
+| `locator` 写法 | 作用与校验 |
+| --- | --- |
+| `request.md` | 包内相对文件，检查实际路径、文件存在性和内容 |
+| `project:docs/contract.md` | 相对目标项目根的现有文件，允许引用包外但仍在项目内的材料 |
+| `record:决定编号` 或 HTTP(S) URL | 不自动访问。用 `verification_evidence` 记录确实核对过的版本、范围和依据。未核实则保持对应切片未就绪 |
 
-稳定 ID 在当前计划内唯一。变更不复用旧 ID 表示无关新业务。材料 ready 要求任务主责的 responsibility 属于该成员 confirmed_responsibilities；建议不会自动转为已确认职责。
+本地引用拒绝绝对路径、上级目录和越界符号链接。`revision` 可用明确版本或 `sha256:` 加 64 位十六进制摘要。后者额外与磁盘比对。生成器为本地文件登记摘要。缺失或变化的关键证据不能支持已就绪或获批切片。仅在尚未就绪的部分出现时给出提示和影响范围。
 
-条件项需有 owner、ISO 日期 decision_by、isolation、invalidated_tasks 与 high_consequence。授权切片的依赖须同时位于授权范围。批准记录锁定 approved_package_version；包版本改变后复核影响并更新证据，不复制旧批准时间冒充新批准。
+`enhancement` 与 `delta` 在 `baseline_refs` 填写基线 ID、版本、定位与 `reused_items`。定位必须对应非排除来源。按需求或切片的 `source_ids` 确定影响面。若复用 ID 可直接定位当前条目，自动关联对应切片。无法划分的基线按共享输入处理并提示。
 
-## 来源与引用
+`clarification_closures` 的答案必须来自未被排除的来源，`updated_ids` 覆盖 `affected_ids`。实际答案是否真的写回、是否还有遗漏，仍需复核。时间字段采用 ISO 日期或日期时间。
 
-清单 sources 记录 normative（期望或已确认规则）与 observed（代码、接口、运行或其他现状证据）。authoritative/supporting/excluded 是另一维度，角色互斥，已登记来源都有角色。两者独立：一份权威 PRD 不能证明接口已存在。每条需求至少引用一个权威规范性来源来支持期望行为；代码观察可以补现状证据，不能单独决定产品应该怎样。
+## 任务、依赖和分工
 
-`checked_at`、`approved_at`、`decision_by` 使用 ISO 日期或日期时间。时间格式可机械检查；真实性、时效性和期限是否足够由复核判断。外部资料用精确 URL、文档版本或记录 ID，本地证据优先使用以包目录为基准、指向项目内文档的相对路径；证据定位不作为输出写入路径。
+- `requirements` 关联来源与验收。`acceptance` 每条给出可观察的 `criterion` 和能实际观察到该结果的 `method`。要求验证退出码时，验证方法也要获取退出码。
+- `contracts` 登记所有者、确认状态、定义及证据。可直接写定义，也可将 `definition` 或 `evidence` 填为已登记附件的完整相对路径，或一个已登记的来源定位。只写在叙述中的路径不会被自动跟踪。
+- `tasks` 记录目标、范围、非目标、主责、协作者、职责、所属切片，以及需求、验收、契约和 `depends_on`。可选 `write_paths` 是相对项目根的文件或目录列表，不支持通配符。不同主责的范围重叠时，约定明确顺序或统一整合责任。
+- `slices` 记录任务、就绪度、阻塞、条件、是否授权、联调和验收责任。可用 `source_ids` 单独补充本切片依赖的资料。已就绪任务的职责必须经确认，关联契约须已确认且有人负责。
+- `changes` 记录 `kind / id / before / after / affected_tasks`。实际增加、修改、删除均需说明变化前后和影响任务。删除用旧 ID，安排可验证删除结果的当前任务。保留项可单列，不能把只有保留项的清单当成变更。
+- 全部计划 ID 唯一。每个就绪任务都要承接其每条需求的至少一项验收，对应需求的所有验收均需明确任务负责。可由独立受阻切片承接剩余部分。依赖按任务追溯，不能将依赖未就绪任务的工作登记为就绪，也不能授权依赖未授权任务的工作。
 
-enhancement/delta 使用 baseline_refs 明确引用版本及 reused_items。清单 clarification_closures 记录已关闭问题、答案来源、affected_ids 与 updated_ids。校验器只能检查回写登记包含受影响 ID；回写是否正确、遗漏了哪些影响必须通过语义复核。
+## 批准与内容有效性
+
+每个 `approval` 登记 `approved_by`、`approved_at`、`evidence`、`approved_package_version` 及 `content_sha256`。完整路线获批前另在切片登记 `independent_review.reviewer` 和 `independent_review.evidence`。复读独立性、判定质量、批准真实性仍由人核对。
+
+[复核命令](../docs/review.md)打印内容摘要，工具不会替人补签。摘要覆盖以下内容。
+
+- 项目和包 ID、框架版本、工作模式与风险、硬约束、职责策略及公共业务正文。
+- 本切片的任务、实际承接的验收、需求与契约、条件和职责、关联的来源及基线、决策、变更、写入范围。正文可用 `## @slice SLICE-A 标题` 指定所属切片。登记的关系图源文件按公共输入处理。
+- 通过任务依赖可达的上游切片。修改上游会联动下游，独立切片不因其他切片的专属变化而失效。
+
+批准记录本身、授权开关、全包版本号、复核时间、阅读版和普通展示样式不参与业务摘要。版本另行核对。跨修订沿用须满足[明确证据和目标版本约束](../docs/review.md)，跨项目和跨包不能直接沿用。
+
+HTML 另行校验完整派生指纹、页面内容和实际可见图。登记源改变时按需重建，重建不会更新批准内容。摘要不能防止有人同时伪造证据和摘要，正式批准的原记录需独立保存。
 
 ## 校验边界
 
-校验器检查格式、必填项、引用、重复 ID、依赖环、任务与切片归属、验收覆盖、已确认职责、契约确认登记、批准版本和授权依赖，以及文件路径、导航、派生产物更新。
-
-它不能证明人员能力、PRD 正确性、接口确实可用、契约内容充分、批准记录真实、条件隔离成立或图业务正确。复杂度是否如实申报也属于语义复核。完整路线正式使用前仍需未参与起草者复读；不得用机器 PASS 替代。
-
-派生指纹包含清单与已登记源文件（排除阅读版自身）。正文、JSON、图或清单改变后都要重建 HTML；包根之外的项目入口不参与指纹，所以新增其他包不会使旧包阅读版无故过期。正文不重复维护 JSON 的任务表；HTML 自动附表供人员阅读。指纹用于漂移检测，不是签名或安全认证。
-
-0.10.0-candidate.2 补充：已就绪切片涉及的每条需求，其全部验收必须有显式任务承接，可以位于其他受阻切片；无关草稿不因此阻塞。每个已就绪任务须对其每条需求至少引用一个对应验收。图必须实际输出为 HTML 图片，代码块里的图片语法不算可见图。阅读版比对整个文档，包含 head、样式和安全策略；可选 readable_title 登记自定义标题。生成器只支持声明的 Markdown 子集，不承诺完整 CommonMark；Mermaid 到图片的导出由选用工具完成。
-
-旧版 0.9.0-candidate.5 仍调用冻结旧规则，不会获得新版新增检查的保证。其他未支持版本明确报错；迁移规则见 [变化与证据](change-and-evidence.md)。
+结构检查与复核报告能发现引用断开、内容漂移和显式依赖冲突。业务逻辑、需求真假、未登记的隐式依赖、外部服务实况、语义等价、批准真实性和实现效果不由程序判定。旧资料按[版本兼容说明](../docs/compatibility.md)处理。

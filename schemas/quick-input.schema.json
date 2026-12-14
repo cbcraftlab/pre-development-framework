@@ -7,6 +7,44 @@
     "project_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "package_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$"},
     "package_slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "mode": {"type": "string", "enum": ["new", "enhancement", "delta"]},
+    "route": {"type": "string", "enum": ["light", "standard", "complete"]},
+    "sources": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "required": ["locator", "kind", "scope"], "additionalProperties": false,
+        "properties": {
+          "locator": {"type": "string", "pattern": "^project:\\S"},
+          "kind": {"type": "string", "enum": ["normative", "observed"]},
+          "scope": {"type": "string", "pattern": "\\S"}
+        }
+      }
+    },
+    "baseline_refs": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "required": ["package_id", "version", "locator", "reused_items"], "additionalProperties": false,
+        "properties": {
+          "package_id": {"type": "string", "pattern": "\\S"},
+          "version": {"type": "string", "pattern": "\\S"},
+          "locator": {"type": "string", "pattern": "^project:\\S"},
+          "reused_items": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "\\S"}}
+        }
+      }
+    },
+    "changes": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "required": ["kind", "before", "after"], "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string", "enum": ["added", "changed", "removed", "unchanged"]},
+          "before": {"type": "string", "pattern": "\\S"},
+          "after": {"type": "string", "pattern": "\\S"},
+          "id": {"type": "string", "pattern": "\\S"},
+          "affected_tasks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "\\S"}}
+        }
+      }
+    },
     "title": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "goal": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "scope": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "pattern": "\\S"}},

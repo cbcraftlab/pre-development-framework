@@ -1,0 +1,44 @@
+{
+  "project_id": "SYNTHETIC-TASK-TOOL",
+  "package_id": "REQ-010",
+  "package_slug": "export-message",
+  "mode": "delta",
+  "route": "light",
+  "title": "空列表导出后补充提示",
+  "goal": "空列表导出成功时提示“暂无任务，已导出表头”，保留 CSV 内容和退出码。",
+  "scope": ["空列表成功导出的提示和回归验证"],
+  "non_goals": ["调整输出编码、非空列表或失败时的行为"],
+  "baseline_refs": [
+    {
+      "package_id": "BASE-SYNTHETIC-EXPORT",
+      "version": "fixture-v1",
+      "locator": "project:docs/pre-development/REQ-003-sample/synthetic-baseline.md",
+      "reused_items": ["EXPORT-EMPTY"]
+    }
+  ],
+  "sources": [
+    {
+      "kind": "normative",
+      "locator": "project:docs/pre-development/REQ-003-sample/synthetic-prd.md",
+      "scope": "空列表导出的新提示文案"
+    },
+    {
+      "kind": "normative",
+      "locator": "project:docs/pre-development/REQ-003-sample/synthetic-baseline.md",
+      "scope": "仅复用 EXPORT-EMPTY 规定的文件和退出码"
+    }
+  ],
+  "changes": [
+    {
+      "kind": "changed",
+      "before": "空列表导出仅含表头的 CSV 并成功退出，未规定提示。",
+      "after": "保留原文件和退出码，成功时新增提示“暂无任务，已导出表头”。"
+    }
+  ],
+  "acceptance": [
+    {
+      "criterion": "空列表导出后只产生表头，退出码成功，并显示指定提示。",
+      "method": "在临时目录中核对导出字节、退出码和标准输出，再用非空列表复核原行为。"
+    }
+  ]
+}

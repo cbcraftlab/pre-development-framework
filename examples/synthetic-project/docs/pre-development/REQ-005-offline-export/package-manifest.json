@@ -1,0 +1,80 @@
+{
+  "framework_version": "0.11.0-candidate.1",
+  "project_id": "SYNTHETIC-TASK-TOOL",
+  "package_id": "REQ-005",
+  "package_slug": "offline-export",
+  "package_version": "0.1.0",
+  "mode": "delta",
+  "route": "complete",
+  "route_reason": "新增跨边界上传，远程鉴权与重试规则未定。",
+  "baseline_status": "candidate",
+  "readiness": "not_ready",
+  "development_scope": "none",
+  "package_path": "docs/pre-development/REQ-005-offline-export",
+  "baseline_refs": [
+    {
+      "package_id": "BASE-SYNTHETIC-EXPORT",
+      "version": "fixture-v1",
+      "locator": "project:docs/pre-development/REQ-003-sample/synthetic-baseline.md",
+      "reused_items": [
+        "EXPORT-EMPTY"
+      ]
+    }
+  ],
+  "source_policy": {
+    "inheritance_mode": "deny-unless-explicit",
+    "authoritative_sources": [
+      "SRC-001"
+    ],
+    "supporting_sources": [
+      "SRC-002"
+    ],
+    "excluded_sources": []
+  },
+  "sources": [
+    {
+      "source_id": "SRC-001",
+      "locator": "request.md",
+      "kind": "normative",
+      "revision": "sha256:d2a00556b59d32d7c0d0c56b2a726c889777fbf4ac0ed0e5eadfb9186fd6c938",
+      "scope": "新增要求",
+      "checked_at": "2026-12-14",
+      "invalidated_by": "原文变化或产品决定撤回"
+    },
+    {
+      "source_id": "SRC-002",
+      "locator": "project:docs/pre-development/REQ-003-sample/synthetic-baseline.md",
+      "kind": "normative",
+      "revision": "sha256:de3324eaeff40530bc7ab84534e94f4729bcf13d2a07e8842d2bc1ca06dd151f",
+      "scope": "只复用空列表的输出与退出码",
+      "checked_at": "2026-12-14",
+      "invalidated_by": "原文变化或产品决定撤回"
+    }
+  ],
+  "authorized_work": [],
+  "entrypoints": [
+    "docs/pre-development/index.md"
+  ],
+  "primary_artifact": "development-ready.md",
+  "context_artifact": "project-context.json",
+  "plan_artifact": "delivery-plan.json",
+  "readable_artifact": "development-ready.html",
+  "complex_relationships": true,
+  "diagrams": [
+    {
+      "source": "flow.mmd",
+      "image": "flow.svg",
+      "evidence": "图中两条边对应 COMM-1 和 COMM-2，仅表达提议。"
+    }
+  ],
+  "clarification_closures": [],
+  "artifacts": [
+    "development-ready.md",
+    "development-ready.html",
+    "project-context.json",
+    "delivery-plan.json",
+    "request.md",
+    "flow.mmd",
+    "flow.svg"
+  ]
+}

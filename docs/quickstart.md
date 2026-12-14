@@ -1,90 +1,56 @@
-# 从需求到开发准备包
+# 从需求到交接
 
-## 1. 环境与输入
+普通开发继续沿用项目工作方式。需要讨论时可直接使用[简评提示](../integrations/generic/ENTRY.md)，无需填写表格或创建目录。以下演练只涉及合成资料。
 
-需要 Git、Python 3.9+；无需第三方包、云端服务或密钥。`python3 --version` 核对版本；Windows 可使用 `py -3`。在仓库根目录运行 `python3 -B scripts/check_all.py`。这是框架自身检查，不会修改真实项目，也不证明需求已经正确。
+## 1. 用一句话做简评
 
-准备：用户明确指定且实际存在的项目/文档根目录、需求原文/PRD、可读取的现状证据，以及本次团队职责。没有代码的新产品也可以有文档根目录。不要在输入中填写密码、令牌或客户原始数据。
-
-## 2. 最短路径：轻量新需求
-
-用编辑器把 `templates/quick-input.json` 复制到目标项目，命名为 `predev-input.json`。填写项目/包标识、标题、目标、范围、非目标、可观察验收及验证方式。示例文案不是自己的产品决定。
-
-`team`、`owner` 可以留空。提供人员时使用 `templates/00-project-context.json` 的成员字段；`confirmed_responsibilities` 只能填写用户已确认职责。一个人可以兼任多种角色，这仍不等于批准需求包。
-
-在框架根目录执行，替换两个绝对路径：
-
-```text
-python3 -B scripts/new_package.py --project-root "/absolute/path/to/project" --brief "/absolute/path/to/project/predev-input.json" --dry-run
-python3 -B scripts/new_package.py --project-root "/absolute/path/to/project" --brief "/absolute/path/to/project/predev-input.json"
+```sh
+echo "已有查询中 0 和空值含义不同，项目页新增一处展示。" | python3 -B scripts/new_package.py --review-only --brief -
 ```
 
-预期 `DRAFT CREATED` 和 `candidate + not_assessed + none`。初始化器仅处理 `new + light`：创建新包并向 `docs/pre-development/index.md` 追加导航，不覆盖已有包，不改根 README，不授予开发权限。输入原文快照和 SHA-256 一起登记为来源。
+也可以传 Markdown 路径。命令整理输入和风险提示，负责评审的人或助手仍要核对接口、0、空值、加载、超时与重试，确认哪些问题影响实施。简评不会签发正式结论。
 
-| 文件 | 用途 |
-| --- | --- |
-| package-manifest.json | 身份、来源、状态、授权与导航 |
-| project-context.json | 团队与约束；缺失项保持未知 |
-| delivery-plan.json | 需求、验收、任务、切片和依赖 |
-| development-ready.md | 草稿、待完成核对与语义解释 |
-| development-ready.html | 派生阅读版，浏览器直接打开 |
-| input-brief.json | 原始输入快照，不冒充最新批准 |
+## 2. 在临时项目试生成一份增量草稿
 
-结构化内容自动生成以减少填写。需要产品判断的内容仍由人或助手核对，不能靠初始化器直接设为 Ready。
+从框架根目录运行。需要 Python 3.9+，无第三方依赖。Windows 可将 `python3` 换成 `py -3`，通过文件资源管理器复制示例，用副本绝对路径替换下方的 `"$project"`。
 
-## 3. 从草稿到材料就绪
-
-按 [路线](../routing/route-selection.md) 复核风险，再读取适用协议。文案调整不强制生成架构或数据模型；资金、权限、新事务模型等变化升级受影响范围。轻量包只解释适用结论，不复制完整路线空表。
-
-核对来源、实现位置、目标和非目标、异常、主责及验收。资料冲突形成问题，模型不静默选择。收到责任人回答后，登记来源并回写全部受影响 ID。
-
-在 delivery-plan 中给每项验收分配任务。涉及已就绪切片的需求，其剩余验收也必须有任务归属；可以分配到受阻切片，不要求无关工作一起就绪。需求过大时按独立可验收结果拆分。
-
-完成适用自验后逐个更新切片就绪度，再更新清单总结。正文 `predev-meta` 与清单六项元数据同步；Markdown 解释规则，JSON 保存任务映射。完整路线还需未参与起草者隔离复读，不能制造独立复核证据。
-
-无阻塞候选材料可以为 `candidate + ready + none`，表示材料可以评审，尚未获准开发。
-
-## 4. 重建阅读版与校验
-
-修改清单、正文、计划、上下文或登记图后，重新生成 HTML：
-
-```text
-python3 -B scripts/render_readable_package.py --source "/absolute/path/to/project/docs/pre-development/REQ-001-local-export/development-ready.md" --output "/absolute/path/to/project/docs/pre-development/REQ-001-local-export/development-ready.html"
-python3 -B scripts/validate_project_package.py --project-root "/absolute/path/to/project" --package-dir "docs/pre-development/REQ-001-local-export"
+```sh
+project="$(mktemp -d)" && cp -R examples/synthetic-project/. "$project/"
+python3 -B scripts/new_package.py --project-root "$project" --brief templates/delta-input.json --dry-run
+python3 -B scripts/new_package.py --project-root "$project" --brief templates/delta-input.json
 ```
 
-预期 `VALIDATION PASSED`，只代表实现覆盖的结构、引用、授权登记和派生检查。再实际打开 HTML 核对表格、图、目录和文字。自定义阅读标题在清单登记 `readable_title`，不手工编辑 HTML。
+第一次预演检查路径、输入和引用，第二次才创建新包并更新索引。结果固定为 `candidate + not_assessed + none`。脚本不会覆盖同名包。打开 `docs/pre-development/REQ-010-export-message/development-ready.html`，核对待确认内容及验收。项目原有入口保持不变。
 
-准备包尚未创建时，可以给校验器命令加上 `--mode preflight`。看到 `PREFLIGHT PASSED` 表示项目根目录存在且包路径位于项目内。输出会列出解析后的项目根和准备包目录。
+使用自己的项目时先确认根目录，按[输入说明](intake.md)选择新需求、存量新增或已有变更。无需补写历史准备包。只用已有文档所需片段，先去掉不适合入包的信息。初始化器根据简短输入建立第一条任务，后续按业务边界拆分。
 
-复杂图登记源码与本地 SVG/PNG 等。渲染器展示已有图片，**不把 Mermaid 自动转换为 SVG**；使用自己的绘图工具导出并核对。无需为阅读安装编辑器插件。
+## 3. 核对业务与责任
 
-## 5. 批准与授权
+- 区分用户要什么和当前版本做得到什么。来源冲突时只向有决定权的人询问影响实施的部分，记录答案及受影响条目。
+- 复用现有接口时核对版本、权限、字段含义和异常。改变权限、资金、迁移或事务时深入核实失败与恢复，再由未参与起草者复读完整方案。
+- [交付计划](../protocol/machine-contract.md)记录每条需求、任务负责人与验收映射。多人可填写 `write_paths` 约定写入范围，按依赖安排联调。未知人员和职责留空，不能虚构批准。
+- 按[就绪标准](../protocol/development-ready.md)更新切片及清单总结，保持正文 `predev-meta` 一致。`candidate + ready + none` 表示材料可评审，尚未授权开发。
 
-由有权决定范围、契约和验收的人评审精确包版本。得到真实批准记录后，才给切片填写 approval：批准人、ISO 时间、可追溯位置及 approved_package_version。合成示例不提供真实批准。
+## 4. 复核影响、重建阅读版并校验
 
-确认材料就绪、条件可隔离且依赖都在授权范围后，登记 authorized=true；清单 authorized_work 必须恰好等于授权切片任务集合。bounded 表示部分任务；full 表示本包全部任务，不是产品上线许可。高后果未决条件禁止授权相关切片。
+```sh
+package=docs/pre-development/REQ-010-export-message
+python3 -B scripts/render_readable_package.py --source "$project/$package/development-ready.md" --output "$project/$package/development-ready.html"
+python3 -B scripts/validate_project_package.py --project-root "$project" --package-dir "$package"
+python3 -B scripts/review_package.py --project-root "$project" --package-dir "$package" --changed-path docs/pre-development/REQ-003-sample/synthetic-baseline.md
+```
 
-有无关阻塞时允许 `approved + not_ready + bounded`，只授权独立且获批的就绪切片。授权之后仍需重建阅读版、校验，框架到此停止。
+`PREFLIGHT PASSED` 仅表示目标路径预检通过。`VALIDATION PASSED` 只表示程序覆盖的检查通过。请实际打开阅读版检查文字、链接和图表。复杂图要提供源文件和本地可见图片，工具不负责从 Mermaid 导出图片。
 
-## 6. 存量、变更与完整路线
+核对[批准与沿用](review.md)后，重建和复验最终版本，交付包路径、版本、未决项、可开发范围和验证方法。在新工作目录让接手人复读[离线导出示例](../examples/synthetic-project/docs/pre-development/REQ-005-offline-export/development-ready.md)，练习区分已就绪的部分和未获批准的工作。框架至此停止。
 
-初始化器不猜历史。存量新增使用 enhancement，已有需求变更使用 delta。参照 [标准样例](../examples/synthetic-project/docs/pre-development/REQ-002-sample/development-ready.md) 和 [增量样例](../examples/synthetic-project/docs/pre-development/REQ-003-sample/development-ready.md)，从模板建立新包；baseline_refs 明确版本、定位和复用条目，delta 同时登记 changes。保留原包，不覆盖旧批准。
+## 常见问题
 
-复杂需求参考 [完整路线示意](../examples/synthetic-project/docs/pre-development/REQ-004-web-server/development-ready.md)：仅以虚构 Web 端和服务器展示边界、契约引用、状态、图和阻塞。不提供真实业务流程；因此该包明确保持 not_ready，不能照抄为可开发产品需求。
-
-语义、职责或授权改变时升包版本，复核受影响切片并更新批准引用；复用未失效证据。支持范围见 [兼容政策](compatibility.md)。
-
-## 7. 常见问题
-
-| 现象 | 处理 |
+| 现象 | 怎么处理 |
 | --- | --- |
-| project root 错误 | 指定实际存在的绝对目录，先确认目标 |
-| package already exists | 核对旧包，独立新需求用新 ID/slug，不覆盖 |
-| unknown reference / responsibility | 修正 ID，填写真实确认职责；未知项维持未就绪 |
-| acceptance coverage incomplete | 给遗漏验收分配任务，或重新拆分独立范围 |
-| HTML stale / differs | 从事实源重建完整 HTML，不删除标记绕过检查 |
-| diagram not rendered | 核对图片文件、登记和 HTML 输出；代码块不是可见图 |
-| unsupported framework_version | 显式迁移，不只替换版本号 |
-
-I/O 错误可能保留未完成草稿；按错误核对新包和索引再恢复，不自动删除已有资料。
+| 目录或索引冲突 | 确认项目根、旧包和并发写入者，保留原文件，避免直接覆盖 |
+| 来源缺失、摘要变化 | 核实引用是否移动或有效结论已改变，按作用范围重审 |
+| 验收、契约、职责或依赖断开 | 先修正受影响的任务关系，再核实上游是否真能复用 |
+| 批准过期 | 比对旧依据与实际变更，不能只换版本号或更新指纹 |
+| 阅读版过期 | 从事实源重新生成，勿改派生文件绕过检查 |
+| 不支持的版本 | 按[迁移说明](compatibility.md)处理 |

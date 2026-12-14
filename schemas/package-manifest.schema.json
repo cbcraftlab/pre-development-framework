@@ -7,7 +7,8 @@
       "type": "string",
       "enum": [
         "0.10.0-candidate.1",
-        "0.10.0-candidate.2"
+        "0.10.0-candidate.2",
+        "0.11.0-candidate.1"
       ]
     },
     "project_id": {
@@ -208,6 +209,11 @@
             "pattern": "\\S"
           },
           "invalidated_by": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "verification_evidence": {
             "type": "string",
             "minLength": 1,
             "pattern": "\\S"

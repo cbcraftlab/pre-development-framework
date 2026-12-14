@@ -1,17 +1,15 @@
 # Development Ready 开发准备包
 
-<!-- predev-meta: framework_version=0.10.0-candidate.2; package_id=REQ-001; package_version=0.1.0; baseline_status=candidate; readiness=not_assessed; development_scope=none -->
+<!-- predev-meta: framework_version=0.11.0-candidate.1; package_id=REQ-001; package_version=0.1.0; baseline_status=candidate; readiness=not_assessed; development_scope=none -->
 
-> 本文件可以合并完整路线的逻辑产物，但不得删去适用结论。清单是机器入口，本文件解释业务规则；delivery-plan.json 是任务、依赖、负责人和验收映射的事实源。
->
-> 本 Markdown 是主事实源；交付时使用 `scripts/render_readable_package.py` 生成同目录 HTML 人类阅览版，并把本地可见图登记到清单。
+> 按项目风险保留适用章节。用正文解释业务规则，在清单登记包状态、文件位置和本地可见图，在 delivery-plan.json 维护任务、依赖、负责人和验收映射。更新后用 `scripts/render_readable_package.py` 重新生成同目录 HTML 阅读版。
 
-## 0. 包身份、使用边界与结论
+## 0. 接手与复跑
 
-记录 project_id、mode、route 及裁剪理由。材料就绪、批准、可开发范围分开。
-
-- **接手入口。** 给出项目索引和包内正文或阅读版的位置。分别说明收到完整项目或单独收到准备包时先打开哪里。若使用项目内目录别名，注明实际指向。
-- **复跑方法。** 按需记录验证环境、代码或产物的版本或指纹、命令或操作步骤，以及预期结果和证据位置。尚未确认的条件写明待核对。
+- 说明项目 ID、本包版本、目标和范围。写明模式、路线、关键风险和选择依据。
+- 分开说明材料是否就绪、基线批准登记和可开发范围。指出阻塞原因、受影响的任务、解除条件及证据位置。尚未确认的内容标为待核对。
+- 给出完整项目的索引路径。如有目录别名，注明实际指向。单独收到本包时，从正文或同目录的 HTML 阅读版进入，按任务 ID 核对依赖、职责和范围。
+- 给出复跑所需的环境、代码或产物版本、命令或操作步骤、预期结果和证据位置。区分计划中的验收方法与已执行的检查。
 
 ## 1. 权威输入、辅助输入、排除输入与用户确认
 
@@ -44,7 +42,9 @@ flowchart LR
 
 ## 7. 纵向切片、开发任务、团队映射与依赖
 
-引用 delivery-plan.json 中稳定 ID，解释拆分与隔离理由；HTML 自动附带结构化表格。
+引用 delivery-plan.json 中稳定 ID，解释拆分和隔离理由。按需登记任务独占写入的项目相对路径。HTML 自动展示任务与前置任务、职责边界及对应的验收方法。
+
+按切片组织业务说明时，可用 `## @slice SLICE-1 简述` 作为二级标题，填入实际切片 ID 和标题文字。该段持续到下一个一级或二级标题。
 
 ## 8. 联调、Mock 与验收准备
 
@@ -54,4 +54,4 @@ flowchart LR
 
 ## 11. 自验、隔离复读与基线批准
 
-记录检查结果、责任人、证据位置、尚未验证事项及受影响切片。完整路线正式使用前需要未参与起草者复读；自身重读不能冒充独立复读。
+记录检查结果、责任人、证据位置、尚未验证事项及受影响切片。完整路线正式使用前请未参与起草者复读，在相应切片登记复读人和证据。

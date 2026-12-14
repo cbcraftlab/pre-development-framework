@@ -1,5 +1,5 @@
 {
-  "framework_version": "0.10.0-candidate.2",
+  "framework_version": "0.11.0-candidate.1",
   "project_id": "PROJECT-001",
   "package_id": "REQ-001",
   "package_slug": "requirement-short-name",

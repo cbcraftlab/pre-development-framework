@@ -2,4 +2,5 @@
 from pathlib import Path
 
 CURRENT_VERSION = (Path(__file__).resolve().parents[1] / 'VERSION').read_text(encoding='utf-8').strip()
-SUPPORTED_CURRENT_VERSIONS = {CURRENT_VERSION, '0.10.0-candidate.1'}
+PREVIOUS_VERSIONS = frozenset({'0.10.0-candidate.1', '0.10.0-candidate.2'})
+SUPPORTED_CURRENT_VERSIONS = PREVIOUS_VERSIONS | {CURRENT_VERSION}
